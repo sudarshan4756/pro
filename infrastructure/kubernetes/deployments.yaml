@@ -1,0 +1,202 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forge-config
+data:
+  DATABASE_URL: "postgresql://forge_admin:forge_secure_db_pass_9238@postgres-service:5432/forge_platform_db"
+  JWT_ACCESS_SECRET: "forge_super_access_secret_102938"
+  JWT_REFRESH_SECRET: "forge_super_refresh_secret_098765"
+  NEXT_PUBLIC_API_URL: "http://api-service:5000"
+
+---
+
+# Express API Deployment & Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api-server
+  template:
+    metadata:
+      labels:
+        app: api-server
+    spec:
+      containers:
+      - name: api-server
+        image: forge-api-server:latest
+        ports:
+        - containerPort: 5000
+        envFrom:
+        - configMapRef:
+            name: forge-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-service
+spec:
+  selector:
+    app: api-server
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000
+
+---
+
+# Next.js Web Client Deployment & Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-client-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-client
+  template:
+    metadata:
+      labels:
+        app: web-client
+    spec:
+      containers:
+      - name: web-client
+        image: forge-web-client:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - configMapRef:
+            name: forge-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-service
+spec:
+  selector:
+    app: web-client
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000
+      nodePort: 30080
+  type: NodePort
+
+---
+
+# Next.js Admin Panel Deployment & Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-panel-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: admin-panel
+  template:
+    metadata:
+      labels:
+        app: admin-panel
+    spec:
+      containers:
+      - name: admin-panel
+        image: forge-admin-panel:latest
+        ports:
+        - containerPort: 3001
+        envFrom:
+        - configMapRef:
+            name: forge-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-service
+spec:
+  selector:
+    app: admin-panel
+  ports:
+    - protocol: TCP
+      port: 3001
+      targetPort: 3001
+
+---
+
+# Python FastAPI AI Services Deployment & Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-services-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ai-services
+  template:
+    metadata:
+      labels:
+        app: ai-services
+    spec:
+      containers:
+      - name: ai-services
+        image: forge-ai-services:latest
+        ports:
+        - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-services-service
+spec:
+  selector:
+    app: ai-services
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+
+---
+
+# PostgreSQL StatefulSet & Service
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-db
+spec:
+  serviceName: "postgres-service"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-db
+  template:
+    metadata:
+      labels:
+        app: postgres-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "forge_admin"
+        - name: POSTGRES_PASSWORD
+          value: "forge_secure_db_pass_9238"
+        - name: POSTGRES_DB
+          value: "forge_platform_db"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+spec:
+  selector:
+    app: postgres-db
+  ports:
+    - port: 5432
+      targetPort: 5432

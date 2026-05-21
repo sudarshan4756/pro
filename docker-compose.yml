@@ -1,0 +1,130 @@
+version: "3.8"
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: forge-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: forge_admin
+      POSTGRES_PASSWORD: forge_secure_db_pass_9238
+      POSTGRES_DB: forge_platform_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - forge-network
+
+  # MongoDB Database
+  mongodb:
+    image: mongo:6.0
+    container_name: forge-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: forge_root
+      MONGO_INITDB_ROOT_PASSWORD: forge_mongo_pass_9382
+    volumes:
+      - mongodata:/data/db
+    networks:
+      - forge-network
+
+  # Redis Caching Service
+  redis:
+    image: redis:7-alpine
+    container_name: forge-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - forge-network
+
+  # Next.js Web Client
+  web-client:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: forge-web-client
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5000
+    depends_on:
+      - api-server
+    networks:
+      - forge-network
+
+  # Next.js Admin Panel
+  admin-panel:
+    build:
+      context: .
+      dockerfile: apps/admin-panel/Dockerfile
+    container_name: forge-admin-panel
+    ports:
+      - "3001:3001"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5000
+    depends_on:
+      - api-server
+    networks:
+      - forge-network
+
+  # Express API Server
+  api-server:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: forge-api-server
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=postgresql://forge_admin:forge_secure_db_pass_9238@postgres:5432/forge_platform_db?schema=public
+      - JWT_ACCESS_SECRET=forge_super_access_secret_102938
+      - JWT_REFRESH_SECRET=forge_super_refresh_secret_098765
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    networks:
+      - forge-network
+
+  # Python FastAPI AI Orchestrator
+  ai-services:
+    build:
+      context: ./apps/ai-services
+      dockerfile: Dockerfile
+    container_name: forge-ai-services
+    ports:
+      - "8000:8000"
+    networks:
+      - forge-network
+
+  # Expo Mobile Scaffold Engine
+  mobile-builder:
+    build:
+      context: .
+      dockerfile: apps/mobile-builder/Dockerfile
+    container_name: forge-mobile-builder
+    ports:
+      - "8080:8080"
+    networks:
+      - forge-network
+
+  # CI/CD Sandbox Deployment Engine
+  deployment-engine:
+    build:
+      context: .
+      dockerfile: apps/deployment-engine/Dockerfile
+    container_name: forge-deployment-engine
+    ports:
+      - "8090:8090"
+    networks:
+      - forge-network
+
+volumes:
+  pgdata:
+  mongodata:
+
+networks:
+  forge-network:
+    driver: bridge

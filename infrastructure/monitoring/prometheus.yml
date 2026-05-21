@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'forge-api'
+    static_configs:
+      - targets: ['api-server:5000']
+
+  - job_name: 'forge-ai-services'
+    static_configs:
+      - targets: ['ai-services:8000']

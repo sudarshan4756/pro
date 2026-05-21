@@ -1,0 +1,25 @@
+{
+  "name": "forge-ai-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise-grade AI-powered web and mobile app generation SaaS platform",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "clean": "turbo run clean && rimraf node_modules",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "^1.10.15",
+    "typescript": "^5.2.2",
+    "prettier": "^3.0.3",
+    "eslint": "^8.52.0",
+    "rimraf": "^5.0.5"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.10.5"
+}
